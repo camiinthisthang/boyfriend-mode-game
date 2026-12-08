@@ -314,3 +314,21 @@ body.in-setup #rotate { display: none !important; }
 @media (max-height: 500px) { .endcard { padding: 10px; } .endcard h1 { font-size: 15vh; margin: 4px 0; } .endcard .end-msg, .endcard .end-cta, .endcard p { margin: 4px 0; font-size: 13px; } .endcard .end-name { font-size: 20px; } }
 @media (pointer: coarse) and (orientation: landscape) { #creator .rows { flex: 0 0 auto; overflow: visible; } #creator .c-head { padding-bottom: 0; } #creator .c-kicker { margin-bottom: 6px; } }
 .setup input, .setup textarea { min-width: 0; width: 100%; box-sizing: border-box; }
+.setup-label .hint { text-transform: none; letter-spacing: 0; font-weight: 600; color: #b08aa8; margin-left: 6px; }
+.mlist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.mcard { border: 2px solid #f3d3e3; border-radius: 14px; background: #fff; overflow: hidden; }
+.mcard[open] { border-color: #ff5c9a; }
+.mcard summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; font-weight: 800; color: #2a1030; }
+.mcard summary::-webkit-details-marker { display: none; }
+.mnum { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: #ff5c9a; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.mtitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mtime { font-size: 11px; letter-spacing: 1px; color: #6b4a70; }
+.medit { font-size: 10px; letter-spacing: 1px; color: #ff5c9a; border: 1.5px solid #ffc2dc; border-radius: 6px; padding: 2px 6px; }
+.mcard[open] .medit { visibility: hidden; }
+.mbody { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 12px; }
+.mbody select { font: 600 15px Inter, sans-serif; padding: 10px 12px; border-radius: 12px; border: 2px solid #f3d3e3; background: #fff; color: #2a1030; }
+.mbtns { display: flex; gap: 8px; }
+.mbtns button { font: 800 13px Inter, sans-serif; padding: 8px 12px; border-radius: 10px; border: 2px solid #f3d3e3; background: #fff; color: #6b4a70; cursor: pointer; }
+.mbtns button:disabled { opacity: .4; cursor: default; }
+.mbtns .mdel { margin-left: auto; color: #d6336c; border-color: #ffc2dc; }
+.mempty { color: #b08aa8; font-size: 14px; margin: 4px 0; }
