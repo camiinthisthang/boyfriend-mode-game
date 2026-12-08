@@ -332,3 +332,31 @@ body.in-setup #rotate { display: none !important; }
 .mbtns button:disabled { opacity: .4; cursor: default; }
 .mbtns .mdel { margin-left: auto; color: #d6336c; border-color: #ffc2dc; }
 .mempty { color: #b08aa8; font-size: 14px; margin: 4px 0; }
+
+/* ---------- IRL mission board ---------- */
+#h-chat { display: none !important; }
+.irl { position: absolute; left: 18px; top: 64px; width: 250px; pointer-events: auto; background: rgba(42,16,48,0.82); border: 2px solid #ff5c9a; border-radius: 14px; padding: 10px 12px; color: #fff; font: 600 13px Inter, sans-serif; backdrop-filter: blur(4px); }
+.irl-head { display: flex; justify-content: space-between; cursor: pointer; font: 400 17px Anton, Impact, sans-serif; letter-spacing: 1px; }
+.irl-head span { color: #ffd23f; }
+.irl ol { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.irl li { display: flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irl li i { font-style: normal; flex: 0 0 20px; height: 20px; border-radius: 50%; background: #ff5c9a; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; }
+.irl li.done { color: #b9f5cf; text-decoration: line-through; }
+.irl li.done i { background: #3ccf7a; }
+.irl-card { width: 100%; font: 800 12px Inter, sans-serif; padding: 7px; border: 0; border-radius: 9px; background: #ff5c9a; color: #fff; cursor: pointer; }
+.irl.min ol, .irl.min .irl-card { display: none; }
+@media (pointer: coarse) { .irl { left: max(10px, env(safe-area-inset-left)); top: 50px; width: 190px; padding: 7px 9px; font-size: 11px; } .irl-head { font-size: 14px; } .irl ol { gap: 3px; margin: 5px 0; } .irl li i { flex-basis: 16px; height: 16px; font-size: 9px; } }
+.setup-cardimg { display: block; width: 100%; border-radius: 16px; margin-bottom: 10px; box-shadow: 0 10px 26px rgba(90,0,60,0.25); }
+.setup-dl { width: 100%; font: 800 16px Inter, sans-serif; padding: 12px; border: 0; border-radius: 14px; background: #2a1030; color: #fff; cursor: pointer; margin-bottom: 14px; }
+#h-daily { display: none !important; }
+.mview { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(42,16,48,0.55); backdrop-filter: blur(3px); }
+.mview-card { width: min(460px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: #fff; border-radius: 22px; padding: 22px; color: #2a1030; box-shadow: 0 20px 50px rgba(0,0,0,0.4); border-top: 8px solid #ff5c9a; }
+.mview-kicker { font: 800 11px Inter, sans-serif; letter-spacing: 2px; color: #ff5c9a; }
+.mview h2 { font: 400 40px Anton, Impact, sans-serif; margin: 6px 0 8px; line-height: 1; text-transform: uppercase; }
+.mview-ask { font: italic 600 16px Inter, sans-serif; color: #6b4a70; margin: 0 0 14px; line-height: 1.4; }
+.mview-task { background: #fff0f6; border: 2px solid #ffc2dc; border-radius: 14px; padding: 12px 14px; font: 800 17px Inter, sans-serif; }
+.mview-task span { display: block; font-size: 10px; letter-spacing: 2px; color: #ff5c9a; margin-bottom: 4px; }
+.mview-btns { display: flex; gap: 10px; margin-top: 16px; }
+.mview-btns button { flex: 1; font: 800 15px Inter, sans-serif; padding: 13px; border-radius: 14px; border: 0; background: linear-gradient(90deg, #ff5c9a, #a55cff); color: #fff; cursor: pointer; }
+.mview-btns button.ghost { flex: 0 0 auto; background: #fff; color: #6b4a70; border: 2px solid #f3d3e3; }
+@media (max-height: 500px) { .mview-card { padding: 14px 18px; } .mview h2 { font-size: 30px; margin: 4px 0; } .mview-ask { font-size: 14px; margin-bottom: 8px; } .mview-task { font-size: 15px; padding: 9px 12px; } .mview-btns { margin-top: 10px; } .mview-btns button { padding: 10px; } }

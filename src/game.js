@@ -1,89 +1,41 @@
-// Boyfriend Mode: the girlfriend's custom game lives entirely in the share link (?g=...).
+// GTA Boyfriend: her missions live entirely in the share link (?g=...). He does them in real life.
 export const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
 
 export function readGame() {
-  const g = new URLSearchParams(location.search).get('g');
-  if (!g) return null;
-  try { const d = b64d(g); return { her: String(d.h || 'Your girlfriend').slice(0, 24), him: String(d.b || 'Babe').slice(0, 24), missions: (d.m || []).slice(0, 8), msg: String(d.x || '').slice(0, 240) }; }
+  const raw = new URLSearchParams(location.search).get('g');
+  if (!raw) return null;
+  try { const d = b64d(raw); return { key: raw.slice(-40), her: String(d.h || 'Your girlfriend').slice(0, 24), him: String(d.b || 'Babe').slice(0, 24), missions: (d.m || []).slice(0, 8), msg: String(d.x || '').slice(0, 240) }; }
   catch { return null; }
 }
 
-export const PRESET_LIST = [
-  ['boba', 'Boba run'], ['flowers', 'Flowers, just because'], ['bags', 'Hold my shopping bags'], ['outfit', '"Does this look good?"'],
-  ['tacos', '2am taco run'], ['sunset', 'Sunset pic on the yacht'], ['fav', '"Who is your favorite?"'],
-];
-export const DEFAULT_PICKS = ['boba', 'flowers', 'bags', 'outfit', 'sunset'];
-const FETCH_SPOTS = [[30, 0, -80], [-22, 0, -58], [-20, 0, 100], [62, 0, 13], [-38, 0, 38], [100, 1.6, 16]];
+export const PRESETS = {
+  boba: { t: 'Boba Run', a: 'Babe. I need boba. Taro, oat milk, 50% sugar, extra pearls.', g: 'Bring her taro boba (oat milk, 50% sugar)', label: 'Boba run' },
+  flowers: { t: 'Just Because', a: 'Do you know what day it is? ...It is a normal day. Bring me flowers anyway.', g: 'Buy her flowers for no reason', label: 'Flowers, just because' },
+  bags: { t: 'Hold My Bags', a: 'We are going to the mall. You are holding the bags. All of them.', g: 'Hold her shopping bags the whole trip', label: 'Hold my shopping bags' },
+  outfit: { t: 'The Question', a: 'Okay, be honest. Does this outfit look good?', g: 'Tell her she looks amazing. Mean it.', label: '"Does this look good?"' },
+  tacos: { t: '2AM Tacos', a: 'I am not hungry. ...Okay, get me three al pastor tacos. Do not eat any on the way.', g: 'Late-night tacos. Zero bites on the way.', label: '2am taco run' },
+  sunset: { t: 'Golden Hour', a: 'The light is PERFECT right now. Take my picture. Then take 30 more.', g: 'Take her golden hour pics until one is perfect', label: 'Golden hour photoshoot' },
+  fav: { t: 'The Test', a: 'Quick question. No pressure. Who is your favorite person?', g: 'Tell her she is your favorite person', label: '"Who is your favorite?"' },
+  date: { t: 'Date Night', a: 'You are planning our next date. Not me. You.', g: 'Plan a date night: reservation, outfit, the works', label: 'Plan a date night' },
+  nophone: { t: 'Controller Down', a: 'One hour. No GTA. No phone. Just us.', g: 'One hour with her. No controller, no phone.', label: 'One hour, no controller' },
+  massage: { t: 'Spa Day', a: 'My back hurts. You know what to do.', g: 'Give her a 10 minute back massage', label: 'Back massage' },
+};
+export const PRESET_LIST = Object.entries(PRESETS).map(([id, p]) => [id, p.label]);
 
-export const strip = (h) => String(h).replace(/<[^>]*>/g, '');
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SPOTS = [[-38, 0, 38], [62, 0, 13], [-20, 0, 100], [30, 0, -80], [-22, 0, -58], [100, 1.6, 16], [35, 0, -5], [100, 4.2, -10]];
 const clip = (v, n, d) => { const t = String(v ?? '').trim().slice(0, n); return t || d; };
-export const TIMES = [60, 90, 120, 150, 180, 240, 300];
+export const strip = (h) => String(h).replace(/<[^>]*>/g, '');
 
-export function customDefault(text) {
-  return { type: 'fetch', title: 'Special Request', stall: 'SHOP', stallColor: '#ff5c9a', time: 150,
-    ask: `I need you to do something for me: ${text}.`, brief: text, goText: `<b>${esc(text)}</b>`, got: 'Done. Now go tell her.', passed: 'She is impressed. Rare.' };
+export function customMission(text) {
+  return { t: clip(text, 40, 'Special Request'), a: `I need you to do something for me: ${clip(text, 160, 'a surprise')}.`, g: clip(text, 80, 'A surprise') };
 }
 
-export function presets(her) {
-  return {
-    boba: { type: 'fetch', title: 'Boba Run', at: [-38, 0, 38], stall: 'BOBA', stallColor: '#c08bff', time: 120,
-      ask: 'Babe. I need boba. Taro, oat milk, 50% sugar, extra pearls. You have two minutes.', brief: 'Taro, oat milk, 50% sugar. Do NOT mess this up.',
-      goText: 'Get her <b>taro boba</b>', got: 'Taro, oat milk, 50%... nailed it. Get back to her!', passed: 'She said "omg you remembered"' },
-    flowers: { type: 'fetch', title: 'Just Because', at: [62, 0, 13], stall: 'FLOWERS', stallColor: '#ff5c9a', time: 150,
-      ask: 'Do you know what day it is? ...It is a normal day. Bring me flowers anyway.', brief: 'No reason. That is the point.',
-      goText: 'Buy her <b>flowers</b>', got: 'Roses acquired. Get them to her before they wilt.', passed: 'Flowers delivered. Respect +100' },
-    tacos: { type: 'fetch', title: '2AM Tacos', at: [-20, 0, 100], stall: 'TACOS 24/7', stallColor: '#ff9f1c', time: 120,
-      ask: 'I am not hungry. ...Okay, get me three al pastor tacos. And do not eat any on the way.', brief: 'Three al pastor. Zero bites taken.',
-      goText: 'Grab her <b>al pastor tacos</b>', got: 'Got the tacos. Resist. Do not eat one.', passed: 'Zero tacos eaten. Legendary.' },
-    bags: { type: 'collect', title: 'Hold My Bags', spots: [[-22, 0, -58], [30, 0, -80], [36, 1.2, -67], [35, 0, -5]], time: 180,
-      ask: 'I went a little crazy at the mall. Can you grab my bags? I left them... around.', brief: 'She left 4 shopping bags all over the city.',
-      goText: 'Collect her <b>shopping bags</b>', got: 'All 4 bags. Your arms hurt. Worth it.', passed: 'Certified bag holder' },
-    sunset: { type: 'fetch', title: 'Golden Hour', at: [100, 4.2, -10], time: 150,
-      ask: 'The light is PERFECT right now. Meet me on the yacht deck and take my picture. Hurry!', brief: 'Top deck of the yacht. Golden hour waits for no one.',
-      goText: 'Get to the <b>yacht top deck</b> for the pic', got: 'You got the shot. 47 photos. One is good. Show her!', passed: 'New profile pic unlocked' },
-    outfit: { type: 'quiz', title: 'The Question', ask: 'Okay, be honest. Does this outfit look good?', question: 'Okay. Be honest. Does this look good on me?',
-      options: ['You look amazing. Seriously.', 'It is... fine?', '*keeps playing GTA*'], correct: 0, wrong: 'Wrong answer. She is "fine". She is not fine.', passed: 'Correct answer. Phew.' },
-    fav: { type: 'quiz', title: 'The Test', ask: 'Quick question. No pressure.', question: 'Who is your favorite person in the whole world?',
-      options: ['My mom', "You. Obviously.", 'Lucia from GTA 6'], correct: 1, wrong: 'Bro. BRO.', passed: 'Right answer. Rage meter cooling.' },
-  };
-}
-
-function applyEdits(base, m) {
-  const d = { ...base };
-  d.title = clip(m.t, 40, d.title);
-  d.ask = clip(m.a, 240, d.ask);
-  if (d.type === 'quiz') {
-    d.question = clip(m.q, 160, d.question);
-    const o = Array.isArray(m.o) ? m.o.map((x) => clip(x, 60, '')) : [];
-    if (o[0] && o.slice(1).some(Boolean)) {
-      const opts = o.filter(Boolean);
-      const order = opts.map((_, i) => i).sort(() => Math.random() - 0.5);
-      d.options = order.map((i) => opts[i]);
-      d.correct = order.indexOf(0);
-    }
-  } else {
-    const goal = clip(m.g, 80, '');
-    if (goal) { d.brief = goal; d.goText = `<b>${esc(goal)}</b>`; }
-    const s = Number(m.s);
-    if (s >= 30 && s <= 600) d.time = s;
-  }
-  return d;
-}
-
+// Accepts current {p,t,a,g} objects plus older links (preset ID strings, {c} custom, quiz {q,o}).
 export function buildMissions(g) {
-  const her = g.her;
-  const P = presets(her);
-  const pid = (m) => (typeof m === 'string' ? m : m?.p);
-  const used = new Set(g.missions.flatMap((m) => (P[pid(m)] ? [P[pid(m)].at, ...(P[pid(m)].spots || [])] : [])).filter(Boolean).map(String));
-  const free = FETCH_SPOTS.filter((s) => !used.has(String(s)));
-  let k = 0;
-  return g.missions.map((m) => {
-    if (typeof m === 'string' && P[m]) return P[m];
-    if (m && typeof m === 'object' && P[m.p]) return applyEdits(P[m.p], m);
-    const text = clip(m?.c || m?.g || (typeof m === 'string' ? m : ''), 80, 'a surprise');
-    const spot = (free.length ? free : FETCH_SPOTS)[k++ % (free.length || FETCH_SPOTS.length)];
-    return applyEdits({ ...customDefault(text), at: spot }, m && typeof m === 'object' ? m : {});
+  return g.missions.map((m, i) => {
+    const base = PRESETS[typeof m === 'string' ? m : m?.p] || customMission(m?.c || m?.g || m?.t || (typeof m === 'string' ? m : ''));
+    const o = m && typeof m === 'object' ? m : {};
+    return { title: clip(o.t, 40, base.t), ask: clip(o.a, 240, base.a), task: clip(strip(o.g || ''), 80, base.g), at: SPOTS[i % SPOTS.length] };
   });
 }

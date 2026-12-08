@@ -91,7 +91,7 @@ export class Creator {
     this.panel.innerHTML = `
       <div class="c-head">
         <div class="c-kicker">${this.mode === 'wardrobe' ? 'WARDROBE' : 'CREATE YOUR CHARACTER'}</div>
-        <div class="c-title">BOYFRIEND <span>MODE</span></div>
+        <div class="c-title">GTA <span>BOYFRIEND</span></div>
       </div>
       <div class="tabs">${SECTIONS.map(([t], i) => `<button class="tab ${i === this.tab ? 'sel' : ''}" data-tab="${i}">${t}</button>`).join('')}</div>
       <div class="rows">${rowHtml}</div>
@@ -222,7 +222,7 @@ function lineupTexture() {
     }
     ctx.globalAlpha = 0.16; ctx.fillStyle = '#000';
     ctx.font = '400 54px "Bowlby One", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('BOYFRIEND MODE · PLAYER 2', w / 2, 60);
+    ctx.fillText('GTA BOYFRIEND · PLAYER 2', w / 2, 60);
     ctx.globalAlpha = 1;
   });
 }

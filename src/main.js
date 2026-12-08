@@ -25,6 +25,7 @@ import { createRaces } from './races.js';
 import { createMissions } from './missions.js';
 import { readGame, buildMissions } from './game.js';
 import { showEnd } from './setup.js';
+import { makeCard, shareCard } from './card.js';
 const GAME = readGame();
 let missions = null;
 import { drawNeonLogo } from './textures.js';
@@ -127,10 +128,10 @@ function snapPhoto() {
   const k = c.height / 720;
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, c.height - 70 * k, c.width, 70 * k);
   g.fillStyle = '#fff'; g.font = `${30 * k}px Anton, sans-serif`; g.textBaseline = 'middle';
-  g.fillText('BOYFRIEND MODE  ·  PLAYER 2', 24 * k, c.height - 35 * k);
+  g.fillText('GTA BOYFRIEND  ·  PLAYER 2', 24 * k, c.height - 35 * k);
   drawNeonLogo(g, c.width - 190 * k, c.height - 56 * k, 160 * k);
   const a = document.createElement('a');
-  a.href = c.toDataURL('image/png'); a.download = `boyfriend-mode-${Date.now()}.png`; a.click();
+  a.href = c.toDataURL('image/png'); a.download = `gta-boyfriend-${Date.now()}.png`; a.click();
   hud.toast('Photo saved', 1500);
 }
 const RANKS = [0, 400, 1200, 2500, 4500, 7500, 12000, 18000, 26000, 36000];
@@ -194,13 +195,11 @@ function initWorld() {
   world.crates.forEach((c) => { c.g.visible = false; });
   races = createRaces(scene, hud, { onFinish: finishRace });
   showDaily();
-  missions = createMissions({ scene, hud, sfx, giver: () => npcs.rebecca, cfg: {
-    missions: buildMissions(GAME), color: '#ff5c9a', rageName: 'GIRLFRIEND RAGE', bagColors: ['#ff5c9a', '#c08bff', '#ffd23f', '#29d3ff'],
-    giverName: () => GAME.her, acceptLine: 'On it, babe', declineLine: 'After this round...', declineReply: '"After this round." The rage meter heard that.',
-    wrongLine: 'Wrong answer.', passedLine: 'She is smiling. Keep it up.',
-    nagLines: ['Why are you standing here? GO.', 'The timer is literally on your screen.', 'I can see you. Move.'],
-    lateLines: ['She texted "k." Rage +1', 'Too slow. She is typing...', '"Wow. Okay." Rage +1'],
-    bustedTitle: 'BUSTED', bustedLine: `${GAME.her} is going to her mom's.`, onFinish: () => showEnd(GAME),
+  const missionList = buildMissions(GAME);
+  const card = async (done) => { hud.toast('Making your mission card...', 1500); shareCard(await makeCard(GAME, missionList, done), `gta-boyfriend-${GAME.him}`); };
+  missions = createMissions({ scene, hud, sfx, cfg: {
+    missions: missionList, key: GAME.key, her: GAME.her, giver: () => npcs.rebecca,
+    onCard: card, onAllDone: (done) => showEnd(GAME, () => card(done)),
   } });
   ticketMesh = makeTicketMesh();
   ticketMesh.position.set(226, 1.3, 104);
@@ -266,7 +265,7 @@ function startGame() {
   $('#hud').classList.remove('hidden');
   updateStats();
   if (first) {
-    hud.banner('PLAYER 2: BOYFRIEND', `${GAME.her} has missions for you. Find her ♥`, '#ff5c9a', 4200);
+    hud.banner('GTA BOYFRIEND', `${GAME.her} left you ${buildMissions(GAME).length} missions. Find the pink markers. Do them IRL.`, '#ff5c9a', 5200);
   }
 }
 
@@ -379,6 +378,7 @@ function nearestInteractable() {
 
 function promptFor(it) {
   if (driving) return player.speed < 3 ? (driving.kind === 'car' ? 'Press E to get out' : 'Press E to hop off') : null;
+  if (missions.near >= 0) return `Press E to read mission ${missions.near + 1}`;
   const nv = vehicles.nearest(player);
   if (nv && (!it || nv.d < 2)) return !nv.v ? 'Press E to take this car' : nv.v.kind === 'car' ? `Press E to drive the ${nv.v.name}` : 'Press E to ride the Jet Ski';
   if (!it) return null;
@@ -503,6 +503,7 @@ let touchBrake = false, touchBoost = false;
 function interact() {
   if (mode !== 'game' || hud.dialogueOpen) return;
   if (driving) return exitVehicle();
+  if (missions.near >= 0) return missions.open(missions.near);
   const nv = vehicles.nearest(player);
   const it = nearestInteractable();
   if (nv && (!it || nv.d < 2)) { const v = nv.v || vehicles.hijack(nv.traffic); if (v) enterVehicle(v); return; }
@@ -765,7 +766,7 @@ function frame() {
     if (!driving && Math.hypot(player.x - 226, player.z - 104) < 2.5) egg(2);
   }
   if (!driving && player.emote === 2 && player.y > 3.8 && Math.abs(player.x - YACHT.x) < 6.5 && player.z > YACHT.z - 14.5 && player.z < YACHT.z + 4.5) { danceT += dt; if (danceT > 3) challenge('dance'); } else danceT = 0;
-  missions.update(dt, t, player);
+  missions.update(dt, t, player, driving);
   races.update(dt, t, driving, player);
   npcs.update(dt, player);
   updateRemotes(dt);

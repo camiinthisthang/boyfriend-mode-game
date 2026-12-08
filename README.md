@@ -1,6 +1,6 @@
-# Boyfriend Mode
+# GTA Boyfriend
 
-A GTA-style browser game for him, made by her. She opens the site, enters both names, picks or writes missions, and sends him the generated link (`?g=...`). He plays through her missions (boba runs, flowers, holding bags, outfit quiz, golden-hour pic on the yacht) while a "Girlfriend Rage" meter fills when he is late or answers wrong.
+Real-life missions for him, made by her. She opens the site, enters both names, adds and edits missions, and gets a link (`?g=...`) plus a shareable PNG mission card. His link opens a walk-around Miami map with a marker for each mission; he reads them there, does them in real life, and checks them off (saved in his browser). Finishing all of them shows the "Boyfriend of the Year" card.
 
 - Stack: Vite + Three.js, single-player, static site (Vercel).
 - Dev: `npm install && npm run dev`

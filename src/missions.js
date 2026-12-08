@@ -1,158 +1,122 @@
 import * as THREE from 'three';
 import { textTexture } from './textures.js';
 
-// Config-driven GTA-style mission chain: a "giver" NPC hands out missions, a rage meter fills on failure.
-export function createMissions({ scene, hud, sfx, cfg, giver }) {
-  const root = document.getElementById('hud');
-  const obj = document.createElement('div');
-  obj.className = 'objective hidden';
-  root.appendChild(obj);
-  const stars = document.getElementById('h-stars');
-  const rageLabel = document.createElement('div');
-  rageLabel.className = 'rage-label';
-  rageLabel.textContent = cfg.rageName;
-  stars?.after(rageLabel);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PINK = '#ff5c9a', GREEN = '#3ccf7a';
 
-  const marker = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 50, 16, 1, true), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  beam.position.y = 25;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.9, 40), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
-  marker.add(beam, ring); marker.visible = false; scene.add(marker);
+// Real-life mission board: every mission is a marker on the map. He reads it here and does it IRL.
+export function createMissions({ scene, hud, sfx, cfg }) {
+  const list = cfg.missions;
+  const store = 'gtabf-' + cfg.key;
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem(store) || '[]'); } catch { done = []; }
+  done = list.map((_, i) => !!done[i]);
+  const save = () => { try { localStorage.setItem(store, JSON.stringify(done)); } catch { /* private mode */ } };
+  document.getElementById('h-stars')?.classList.add('hidden');
 
-  const stall = (x, y, z, label, color) => {
+  const panel = document.createElement('div');
+  panel.className = 'irl';
+  document.getElementById('hud').appendChild(panel);
+  const renderPanel = () => {
+    const n = done.filter(Boolean).length;
+    panel.innerHTML = `<div class="irl-head"><b>MISSIONS · IRL</b><span>${n}/${list.length}</span></div>
+      <ol>${list.map((m, i) => `<li class="${done[i] ? 'done' : ''}" data-i="${i}"><i>${done[i] ? '✓' : i + 1}</i>${esc(m.title)}</li>`).join('')}</ol>
+      <button class="irl-card">Share mission card</button>`;
+  };
+  panel.addEventListener('click', (e) => {
+    if (e.target.closest('.irl-card')) return cfg.onCard?.(done);
+    if (e.target.closest('.irl-head')) return panel.classList.toggle('min');
+    const li = e.target.closest('li'); if (li) open(+li.dataset.i);
+  });
+
+  const markers = list.map((m, i) => {
     const g = new THREE.Group();
-    const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.1), m('#ffffff')); counter.position.y = 0.55;
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(3, 0.18, 1.8), m(color)); canopy.position.y = 2.5;
-    for (const sx of [-1.35, 1.35]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5), m('#dddddd')); p.position.set(sx, 1.25, 0.7); g.add(p); }
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.75), new THREE.MeshBasicMaterial({ map: textTexture('stall-' + label, { text: label, font: '900 80px Inter, sans-serif', color: '#ffffff', bg: color }), side: THREE.DoubleSide }));
-    sign.position.set(0, 3, 0.92);
-    g.add(counter, canopy, sign); g.position.set(x, y, z);
-    g.lookAt(x, y, z + 1);
+    const beamMat = new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 40, 16, 1, true), beamMat);
+    beam.position.y = 20;
+    const ringMat = new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 2, 40), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+    const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(`irl-${i}-${m.title}`, { text: `${i + 1} · ${m.title.toUpperCase()}`, font: '900 92px Inter, sans-serif', color: '#ffffff', bg: PINK }), depthWrite: false }));
+    sign.scale.set(7, 1.75, 1); sign.position.y = 4.2;
+    g.add(beam, ring, sign);
+    g.position.set(m.at[0], m.at[1] || 0, m.at[2]);
     scene.add(g);
-    return g;
-  };
+    return { g, ring, beamMat, ringMat, sign };
+  });
+  const paint = (i) => { const c = done[i] ? GREEN : PINK; markers[i].beamMat.color.set(c); markers[i].ringMat.color.set(c); markers[i].beamMat.opacity = done[i] ? 0.1 : 0.22; };
+  list.forEach((_, i) => paint(i));
+  renderPanel();
 
-  const list = cfg.missions.map((m) => ({ ...m }));
-  for (const m of list) if (m.stall) m.stallG = stall(m.at[0], m.at[1], m.at[2], m.stall, m.stallColor || cfg.color);
-  const bags = [];
-  let idx = 0, phase = 'idle', timer = 0, rage = 0, cur = null, done = false, picked = 0;
+  let near = -1, lastNear = -1;
+  const allDone = () => list.length && done.every(Boolean);
 
-  const setRage = (r) => {
-    rage = Math.max(0, Math.min(5, r));
-    if (stars) stars.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < rage ? 'on' : ''}">★</span>`).join('');
-    stars?.classList.toggle('angry', rage > 0);
-  };
-  setRage(0);
-  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const objective = (text) => { obj.innerHTML = text; obj.classList.toggle('hidden', !text); };
-  const target = () => {
-    if (!cur) return null;
-    if (phase === 'go') return cur.at;
-    if (phase === 'collect') return bags.find((b) => !b.got)?.at;
-    if (phase === 'return') return [giver().x, 0, giver().z];
-    return null;
-  };
-
-  function start() {
-    cur = list[idx];
-    if (!cur) return finish();
-    timer = cur.time || 0;
-    if (cur.type === 'quiz') return quiz();
-    if (cur.type === 'collect') {
-      phase = 'collect'; picked = 0; bags.length = 0;
-      for (const at of cur.spots) {
-        const g = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.3), new THREE.MeshStandardMaterial({ color: cfg.bagColors[bags.length % cfg.bagColors.length], roughness: 0.5 }));
-        g.position.set(at[0], (at[1] || 0) + 0.6, at[2]); scene.add(g);
-        bags.push({ at, g, got: false });
-      }
-    } else phase = 'go';
-    hud.banner(cur.title.toUpperCase(), cur.brief, cfg.color, 3800);
-    sfx.mission?.();
+  function setDone(i, v) {
+    done[i] = v; save(); paint(i); renderPanel();
+    if (!v) return;
+    hud.banner('MISSION PASSED', list[i].title, '#ffd23f', 3200); sfx.mission?.();
+    if (allDone()) setTimeout(() => cfg.onAllDone?.(done), 2600);
   }
 
-  function quiz() {
-    phase = 'quiz';
-    const opts = cur.options.map((o, i) => [o, String(i)]);
-    hud.openDialogue(cfg.giverName(), cur.question, opts, (i) => {
-      sfx.click?.();
-      hud.closeDialogue();
-      if (i === cur.correct) complete();
-      else { setRage(rage + 1); hud.toast(cur.wrong || cfg.wrongLine, 3200); if (rage >= 5) busted(); else setTimeout(quiz, 900); }
-    });
+  const ov = document.createElement('div');
+  ov.className = 'mview hidden';
+  document.body.appendChild(ov);
+  let cur = -1;
+  const close = () => { ov.classList.add('hidden'); hud.dialogueOpen = false; cur = -1; };
+  function open(i) {
+    const m = list[i]; if (!m) return;
+    sfx.talk?.(); cur = i; hud.dialogueOpen = true;
+    ov.innerHTML = `<div class="mview-card">
+      <div class="mview-kicker">MISSION ${i + 1} OF ${list.length} · FROM ${esc(cfg.her.toUpperCase())}</div>
+      <h2>${esc(m.title)}</h2>
+      <p class="mview-ask">"${esc(m.ask)}"</p>
+      <div class="mview-task"><span>YOUR REAL-LIFE TASK</span>${esc(m.task)}</div>
+      <div class="mview-btns">${done[i] ? '<button data-a="undo" class="ghost">Not done yet</button><button data-a="x">Close</button>' : '<button data-a="x" class="ghost">Later</button><button data-a="done">I did it in real life ✓</button>'}</div>
+    </div>`;
+    ov.classList.remove('hidden');
   }
-
-  function complete() {
-    phase = 'idle'; marker.visible = false; objective('');
-    hud.banner('MISSION PASSED', cur.passed || cfg.passedLine, '#ffd23f', 3600);
-    sfx.mission?.();
-    idx += 1;
-    setRage(rage - 1);
-    if (idx >= list.length) setTimeout(finish, 2500);
-    else setTimeout(() => hud.toast(`${cfg.giverName()} has another mission for you. Go talk to her.`, 4000), 3200);
-  }
-
-  function busted() {
-    hud.banner(cfg.bustedTitle, cfg.bustedLine, '#ff3b5c', 4200);
-    for (const b of bags) scene.remove(b.g);
-    bags.length = 0; phase = 'idle'; marker.visible = false; objective(''); setRage(0);
-    setTimeout(() => hud.toast(`Go talk to ${cfg.giverName()} to try again.`, 3500), 4300);
-  }
-
-  function finish() {
-    if (done) return; done = true; phase = 'done'; objective('');
-    cfg.onFinish?.();
-  }
+  ov.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-a]');
+    if (!b) { if (e.target === ov) close(); return; }
+    const i = cur; close();
+    if (b.dataset.a === 'done') setDone(i, true);
+    if (b.dataset.a === 'undo') setDone(i, false);
+  });
+  addEventListener('keydown', (e) => {
+    if (cur < 0) return;
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    if (e.key === 'Enter') { e.stopPropagation(); ov.querySelector('.mview-btns button:last-child')?.click(); }
+  }, true);
 
   return {
-    get done() { return done; },
-    get active() { return phase !== 'idle' && phase !== 'done'; },
+    get near() { return near; },
+    get done() { return done.slice(); },
+    open,
     talk() {
-      if (done) { cfg.onFinish?.(); return true; }
-      if (phase === 'idle') {
-        const m = list[idx];
-        hud.openDialogue(cfg.giverName(), m.ask, [[cfg.acceptLine, 'go'], [cfg.declineLine, 'no']], (i) => {
-          hud.closeDialogue();
-          if (i === 0) start(); else { setRage(rage + 1); hud.toast(cfg.declineReply, 3000); }
-        });
-        return true;
-      }
-      if (phase === 'return') { complete(); return true; }
-      hud.subtitle(cfg.giverName(), cfg.nagLines[Math.floor(Math.random() * cfg.nagLines.length)]);
+      const n = done.filter(Boolean).length;
+      if (allDone()) { cfg.onAllDone?.(done); return true; }
+      hud.openDialogue(cfg.her, n ? `${n} down, ${list.length - n} to go. The pink markers have the rest. And no, doing them in GTA does not count.` : `I left you ${list.length} missions around the city. Walk to each pink marker to read it. Then do it. In real life.`,
+        [['On it, babe', 'ok'], ['Share my mission card', 'card']], (k) => { hud.closeDialogue(); if (k === 1) cfg.onCard?.(done); });
       return true;
     },
-    update(dt, t, player) {
-      const tg = target();
-      marker.visible = !!tg;
-      if (tg) { marker.position.set(tg[0], tg[1] || 0, tg[2]); ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12); }
-      if (!cur || phase === 'idle' || phase === 'done' || phase === 'quiz') return;
-      if (phase === 'go' && Math.hypot(player.x - cur.at[0], player.z - cur.at[2]) < 3.2 && Math.abs(player.y - (cur.at[1] || 0)) < 2.5) {
-        phase = 'return'; sfx.pickup?.(); hud.toast(cur.got || `Got it! Now bring it to ${cfg.giverName()}.`, 3200);
-      }
-      if (phase === 'collect') {
-        for (const b of bags) {
-          if (b.got) { continue; }
-          b.g.rotation.y += dt * 2;
-          if (Math.hypot(player.x - b.at[0], player.z - b.at[2]) < 2.2 && Math.abs(player.y - (b.at[1] || 0)) < 2.5) { b.got = true; scene.remove(b.g); picked++; sfx.pickup?.(); hud.toast(`${picked} of ${bags.length}`, 1500); }
-        }
-        if (picked >= bags.length) { phase = 'return'; hud.toast(cur.got || `All of them! Back to ${cfg.giverName()}.`, 3200); }
-      }
-      if (cur.time) {
-        timer -= dt;
-        if (timer <= 0) { timer = cur.time; setRage(rage + 1); hud.toast(cfg.lateLines[Math.floor(Math.random() * cfg.lateLines.length)], 3500); if (rage >= 5) return busted(); }
-      }
-      const what = phase === 'go' ? cur.goText : phase === 'collect' ? `${cur.goText} <b>${picked}/${bags.length}</b>` : `Bring it back to <b>${cfg.giverName()}</b>`;
-      objective(`${what}${cur.time ? ` <i>${fmt(Math.max(0, timer))}</i>` : ''}`);
+    update(dt, t, player, driving) {
+      near = -1; let bd = 3.6;
+      markers.forEach((mk, i) => {
+        mk.ring.scale.setScalar(1 + Math.sin(t * 4 + i) * 0.12);
+        const m = list[i], d = Math.hypot(player.x - m.at[0], player.z - m.at[2]);
+        mk.g.children[0].visible = d > 2.6;
+        if (d < bd && Math.abs(player.y - (m.at[1] || 0)) < 2.5) { bd = d; near = i; }
+      });
+      if (near >= 0 && near !== lastNear && !driving) hud.subtitle(cfg.her, list[near].ask, 5000);
+      lastNear = near;
     },
     blips() {
-      const g = giver();
-      const out = [{ x: g.x, z: g.z, color: cfg.color, label: '♥', edge: true }];
-      const tg = target();
-      if (tg) out.push({ x: tg[0], z: tg[2], color: '#ffd23f', shape: 'diamond', edge: true });
+      const g = cfg.giver();
+      const out = [{ x: g.x, z: g.z, color: PINK, label: '♥', edge: true }];
+      list.forEach((m, i) => out.push(done[i] ? { x: m.at[0], z: m.at[2], color: GREEN, shape: 'dot' } : { x: m.at[0], z: m.at[2], color: '#ffd23f', shape: 'diamond', edge: true }));
       return out;
     },
-    progress: () => ({ n: idx, total: list.length }),
-    skipAll() { idx = list.length; finish(); },
+    progress: () => ({ n: done.filter(Boolean).length, total: list.length }),
+    skipAll() { list.forEach((_, i) => { done[i] = true; paint(i); }); save(); renderPanel(); cfg.onAllDone?.(done); },
   };
 }
