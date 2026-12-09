@@ -29,8 +29,8 @@ export async function makeCard(g, missions, done = []) {
   ctx.restore();
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#fff'; ctx.font = '800 26px Inter, sans-serif';
-  ctx.fillText('P L A Y E R   2   H A S   E N T E R E D   T H E   C H A T', W / 2, 78);
+  ctx.fillStyle = '#fff'; ctx.letterSpacing = '6px'; fit(ctx, (g.city ? `REAL-LIFE MISSIONS · ${g.city.n}` : 'REAL-LIFE MISSIONS').toUpperCase(), '800 $px Inter, sans-serif', 28, W - 140);
+  ctx.fillText((g.city ? `REAL-LIFE MISSIONS · ${g.city.n}` : 'REAL-LIFE MISSIONS').toUpperCase(), W / 2, 78); ctx.letterSpacing = '0px';
   ctx.lineJoin = 'round';
   const title = (text, y, size, fill) => {
     fit(ctx, text, '400 $px Anton, Impact, sans-serif', size, W - 100);
@@ -57,14 +57,15 @@ export async function makeCard(g, missions, done = []) {
     ctx.fillText(String(i + 1), px + 62, cy + (big ? 12 : 10));
     ctx.textAlign = 'left';
     const tx = px + 112, tw = W - px * 2 - 112 - 110;
-    ctx.fillStyle = '#2a1030'; fit(ctx, m.title.toUpperCase(), '400 $px Anton, Impact, sans-serif', big ? 44 : 34, tw);
-    const lines = (() => { ctx.font = `600 ${big ? 27 : 23}px Inter, sans-serif`; return wrap(ctx, m.task, tw, big ? 2 : 1); })();
-    const th = (big ? 44 : 34) + lines.length * (big ? 34 : 28);
+    const pin = m.place ? `@ ${m.place.n}${m.place.ad ? ' · ' + m.place.ad : ''}` : '';
+    const fs = big ? 27 : 23, lh = big ? 34 : 29;
+    ctx.font = `600 ${fs}px Inter, sans-serif`;
+    const lines = big ? [...wrap(ctx, m.task, tw, pin ? 1 : 2), ...(pin ? wrap(ctx, pin, tw, 1) : [])] : wrap(ctx, pin ? `${m.task} · ${pin}` : m.task, tw, 1);
+    const th = (big ? 44 : 34) + lines.length * lh;
     let ly = cy - th / 2 + (big ? 40 : 30);
     fit(ctx, m.title.toUpperCase(), '400 $px Anton, Impact, sans-serif', big ? 44 : 34, tw);
-    ctx.fillText(m.title.toUpperCase(), tx, ly);
-    ctx.fillStyle = '#7a5a80'; ctx.font = `600 ${big ? 27 : 23}px Inter, sans-serif`;
-    for (const l of lines) { ly += big ? 36 : 30; ctx.fillText(l, tx, ly); }
+    ctx.fillStyle = '#2a1030'; ctx.fillText(m.title.toUpperCase(), tx, ly);
+    lines.forEach((l) => { ly += lh; ctx.fillStyle = l.startsWith('@ ') ? '#d6336c' : '#7a5a80'; ctx.font = `${l.startsWith('@ ') ? 800 : 600} ${fs}px Inter, sans-serif`; ctx.fillText(l, tx, ly); });
     const bx = W - px - 90, bs = big ? 50 : 42;
     ctx.lineWidth = 5; ctx.strokeStyle = done[i] ? '#3ccf7a' : '#ffb3d1';
     ctx.beginPath(); ctx.roundRect(bx, cy - bs / 2, bs, bs, 10); ctx.stroke();
