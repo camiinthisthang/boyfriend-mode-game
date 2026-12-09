@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { readGame, buildMissions, DEFAULT_CITY } from './game.js';
 import { directionsUrl } from './places.js';
+import { drawIcon } from './icons.js';
 import { makeCard, shareCard } from './card.js';
 import { showEnd } from './setup.js';
 
@@ -12,7 +13,10 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const missions = buildMissions(GAME);
 const center = GAME.city || missions.find((m) => m.place)?.place || DEFAULT_CITY;
 const cityName = GAME.city?.n || '';
-const onMap = (i) => !!missions[i].place;
+// missions without a real place still get a symbolic spot in the city
+const onMap = () => true;
+const nameOf = (i) => missions[i].place?.n || missions[i].title;
+const addrOf = (i) => missions[i].place?.ad || 'Anywhere · do it IRL';
 
 const storeKey = `gtabf-${GAME.key}`;
 const done = (() => { try { const d = JSON.parse(localStorage.getItem(storeKey) || '[]'); return missions.map((_, i) => !!d[i]); } catch { return missions.map(() => false); } })();
@@ -26,7 +30,7 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
 const B = 44, ROAD = 12, BLK = B - ROAD;
 const spots = [];
 missions.forEach((m, i) => {
-  if (!m.place) return;
+  if (!m.place) { const k = spots.filter((s) => s.sym).length, a = 0.7 + k * 2.4; spots.push({ i, sym: true, x: Math.sin(a) * 70, z: -Math.cos(a) * 70, real: 1e9 + k }); return; }
   let x = (m.place.lo - center.lo) * 111320 * Math.cos(center.la * Math.PI / 180), z = -(m.place.la - center.la) * 111320;
   const r = Math.hypot(x, z), rr = 46 + 30 * Math.log2(1 + r / 400);
   if (r < 1) { x = 0; z = -1; } spots.push({ i, x: (x / (r || 1)) * rr, z: (z / (r || 1)) * rr, real: r });
@@ -174,9 +178,9 @@ const stores = spots.map((s) => {
   const fx = ax ? dir : 0, fz = ax ? 0 : dir;
   const g = new THREE.Group(); g.position.set(cx, 0.3, cz); g.rotation.y = Math.atan2(fx, fz); scene.add(g);
   const body = new THREE.Mesh(box, mat(STORE[s.i % 3])); body.scale.set(26, 10, 13); body.position.z = -7; body.castShadow = body.receiveShadow = true; g.add(body);
-  const awn = new THREE.Mesh(box, mat(0xff5c9a)); awn.scale.set(24, 0.6, 3); awn.position.set(0, 4.2, -0.2); g.add(awn);
+  const awn = new THREE.Mesh(box, mat(s.sym ? 0xc9a7ff : 0xff5c9a)); awn.scale.set(24, 0.6, 3); awn.position.set(0, 4.2, -0.2); g.add(awn);
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.6), mat(0x7fb7e6, { emissive: 0x223355 })); glass.position.set(0, 2, -0.45); g.add(glass);
-  const signM = new THREE.MeshBasicMaterial({ map: textTex([{ t: m.place.n.toUpperCase(), size: 74, y: 0.55 }], 1024, 160, '#2a1030') });
+  const signM = new THREE.MeshBasicMaterial({ map: textTex([{ t: nameOf(s.i).toUpperCase(), size: 74, y: 0.55 }], 1024, 160, '#2a1030') });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.4), signM); sign.position.set(0, 7, -0.45); g.add(sign);
   const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.8, 40), new THREE.MeshBasicMaterial({ color: 0xff5c9a, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.05, 7); g.add(ring);
@@ -191,13 +195,22 @@ const stores = spots.map((s) => {
   return { i: s.i, g, ring, beam, tag, pos: ringW, tagKey: '' };
 });
 const storeOf = (i) => stores.find((s) => s.i === i);
+function tagTex(i, bg) {
+  const w = 1024, h = 256, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+  x.fillStyle = bg; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, h * 0.22); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(h / 2, h / 2, h * 0.34, 0, 7); x.fill(); drawIcon(x, missions[i].icon, h / 2, h / 2, h * 0.2, bg, '#fff');
+  const t = `${done[i] ? 'DONE' : i + 1} · ${nameOf(i)}`; let sz = 120; x.font = `400 ${sz}px Anton, Impact, sans-serif`;
+  while (x.measureText(t).width > w - h - 40 && sz > 10) { sz -= 2; x.font = `400 ${sz}px Anton, Impact, sans-serif`; }
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, (w + h) / 2 - 10, h / 2);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
 function paintStores() {
   stores.forEach((s) => {
     const c = done[s.i] ? 0x3ccf7a : s.i === gps ? 0xc45bff : 0xff5c9a;
     s.ring.material.color.set(c); s.beam.material.color.set(c);
     const key = `${done[s.i]}|${s.i === gps}`; if (key === s.tagKey) return; s.tagKey = key;
     s.tag.material.map?.dispose();
-    s.tag.material.map = textTex([{ t: `${done[s.i] ? 'DONE' : s.i + 1} · ${missions[s.i].place.n}`, size: 120, y: 0.5, font: 400 }], 1024, 256, done[s.i] ? '#2f9e5f' : s.i === gps ? '#8a3ff0' : '#ff5c9a');
+    s.tag.material.map = tagTex(s.i, done[s.i] ? '#2f9e5f' : s.i === gps ? '#8a3ff0' : '#ff5c9a');
     s.tag.material.needsUpdate = true;
   });
 }
@@ -271,8 +284,8 @@ const endOpen = () => !!document.querySelector('.endcard');
 const cam = { yaw: 0, pitch: 0.32, drag: null };
 
 function setGps(i, announce) {
-  gps = i; renderPanel(); paintStores(); lastChip = '';
-  if (announce && i >= 0) toast(`GPS set: ${missions[i].place.n}`, 1800);
+  gps = i; renderPanel(); paintStores(); drawMiniBase(); lastChip = '';
+  if (announce && i >= 0) toast(`GPS set: ${nameOf(i)}`, 1800);
 }
 const nextGps = () => {
   let best = -1, bd = Infinity;
@@ -304,7 +317,7 @@ function toast(t, ms = 2600) { const el = $('u-toast'); el.textContent = t; el.c
 
 function renderPanel() {
   $('u-count').textContent = `${done.filter(Boolean).length}/${missions.length}`;
-  $('u-list').innerHTML = missions.map((m, i) => `<li data-i="${i}" class="${done[i] ? 'done' : ''}${i === gps ? ' tgt' : ''}"><i>${done[i] ? '✓' : i + 1}</i><span>${esc(m.title)}<em>${esc(m.place ? m.place.n : 'Anywhere · tap to read')}</em></span></li>`).join('');
+  $('u-list').innerHTML = missions.map((m, i) => `<li data-i="${i}" class="${done[i] ? 'done' : ''}${i === gps ? ' tgt' : ''}"><i>${done[i] ? '✓' : i + 1}</i><span>${esc(m.title)}<em>${esc(m.place ? m.place.n : 'Anywhere · on the map')}</em></span></li>`).join('');
 }
 $('u-list').addEventListener('click', (e) => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i; if (onMap(i) && i !== near && !done[i]) setGps(i, true); else openMission(i); });
 $('u-panel').querySelector('.irl-head').onclick = () => $('u-panel').classList.toggle('min');
@@ -405,10 +418,13 @@ function drawMiniBase() {
   for (const w of walks) { c.fillStyle = w.c === 0xfff0f6 ? '#ffd0e4' : '#e9e1e6'; c.fillRect(mx(w.x - BLK / 2), mz(w.z - BLK / 2), BLK * MS, BLK * MS); }
   c.fillStyle = '#9fdc8a'; for (const p of parks) c.fillRect(mx(p.x - p.w / 2), mz(p.z - p.d / 2), p.w * MS, p.d * MS);
   c.fillStyle = '#d3c6d6'; for (const b of [...low, ...mid, ...tall]) c.fillRect(mx(b.x - b.w / 2), mz(b.z - b.d / 2), b.w * MS, b.d * MS);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 15px Inter, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 13px Inter, sans-serif';
   for (const s of stores) {
-    c.fillStyle = done[s.i] ? '#3ccf7a' : '#ff5c9a'; c.beginPath(); c.arc(mx(s.pos.x), mz(s.pos.z), 11, 0, 7); c.fill();
-    c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.fillText(done[s.i] ? '✓' : String(s.i + 1), mx(s.pos.x), mz(s.pos.z) + 1);
+    const x = mx(s.pos.x), z = mz(s.pos.z), col = done[s.i] ? '#3ccf7a' : s.i === gps ? '#a55cff' : '#ff5c9a';
+    c.shadowColor = 'rgba(42,16,48,.35)'; c.shadowBlur = 4; c.fillStyle = col; c.beginPath(); c.arc(x, z, 19, 0, 7); c.fill(); c.shadowBlur = 0;
+    c.lineWidth = 3.5; c.strokeStyle = '#fff'; c.stroke(); drawIcon(c, missions[s.i].icon, x, z, 11, '#fff', col);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 15, z - 15, 9, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = col; c.stroke();
+    c.fillStyle = col; c.fillText(done[s.i] ? '✓' : String(s.i + 1), x + 15, z - 14.5);
   }
 }
 function drawMini() {
@@ -510,7 +526,7 @@ function frame(now) {
   const pr = $('u-prompt'), pk = near >= 0 ? `m${near}` : nearCar ? 'car' : '';
   if (pk !== lastPrompt) {
     lastPrompt = pk;
-    if (near >= 0) { pr.innerHTML = `<i class="pinic"></i><b>${esc(missions[near].place.n)}</b> · ${touch ? 'Tap READ' : 'Press <kbd>E</kbd>'} for mission ${near + 1}`; pr.classList.remove('hidden'); $('u-read').classList.remove('hidden'); }
+    if (near >= 0) { pr.innerHTML = `<i class="pinic"></i><b>${esc(nameOf(near))}</b> · ${touch ? 'Tap READ' : 'Press <kbd>E</kbd>'} for mission ${near + 1}`; pr.classList.remove('hidden'); $('u-read').classList.remove('hidden'); }
     else if (nearCar) { pr.innerHTML = `${touch ? 'Tap CAR' : 'Press <kbd>E</kbd>'} to steal this car`; pr.classList.remove('hidden'); $('u-read').classList.add('hidden'); }
     else { pr.classList.add('hidden'); $('u-read').classList.add('hidden'); }
   }
@@ -522,7 +538,7 @@ function frame(now) {
     arrow.visible = !overview && d > 10; arrow.position.set(tx, P.car ? 4.4 : 3.6, tz); arrow.rotation.y = Math.atan2(-dx, -dz);
     chip.firstChild.style.transform = `rotate(${(-Math.atan2(-dx, -dz) + (overview ? 0 : cam.yaw)) * 180 / Math.PI}deg)`;
     const ck = `${gps}`;
-    if (ck !== lastChip) { lastChip = ck; const p = missions[gps].place; chip.querySelector('b').textContent = `${gps + 1}. ${p.n}`; chip.querySelector('em').textContent = p.ad || 'Follow the arrow'; chip.classList.remove('hidden'); }
+    if (ck !== lastChip) { lastChip = ck; chip.querySelector('b').textContent = `${gps + 1}. ${nameOf(gps)}`; chip.querySelector('em').textContent = addrOf(gps) || 'Follow the arrow'; chip.classList.remove('hidden'); }
   } else { arrow.visible = false; if (lastChip !== 'x') { lastChip = 'x'; chip.classList.add('hidden'); } }
 
   miniT += dt; if (miniT > 0.1) { miniT = 0; drawMini(); }

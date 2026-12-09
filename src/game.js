@@ -1,4 +1,6 @@
 // GTA Boyfriend: her missions live entirely in the share link (?g=...). He does them in real life.
+import { iconFor } from './icons.js';
+
 export const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
 
@@ -51,6 +53,7 @@ export function buildMissions(g) {
   return g.missions.map((m) => {
     const base = PRESETS[typeof m === 'string' ? m : m?.p] || customMission(m?.c || m?.g || m?.t || (typeof m === 'string' ? m : ''));
     const o = m && typeof m === 'object' ? m : {};
-    return { title: clip(o.t, 40, base.t), ask: clip(o.a, 240, base.a), task: clip(strip(o.g || ''), 80, base.g), place: readPlace(o.l) };
+    const title = clip(o.t, 40, base.t), task = clip(strip(o.g || ''), 80, base.g), place = readPlace(o.l);
+    return { title, ask: clip(o.a, 240, base.a), task, place, icon: iconFor(typeof m === 'string' ? m : m?.p, place?.n, title, task) };
   });
 }
