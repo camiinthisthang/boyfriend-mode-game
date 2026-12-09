@@ -13,5 +13,5 @@ const g = readGame();
 if (g) {
   const k = document.querySelector('#splash .kicker');
   if (k) k.textContent = `${g.her} left ${g.him} missions${g.city ? ` in ${g.city.n}` : ''}. Do them in real life.`;
-  import('./mapgame.js').catch(() => { document.getElementById('loading').textContent = 'The map could not load. Check your connection and refresh.'; });
+  import('./minicity.js').catch(() => { document.getElementById('loading').textContent = 'The city could not load. Check your connection and refresh.'; });
 } else showSetup();

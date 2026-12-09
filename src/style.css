@@ -366,7 +366,6 @@ body.in-setup #rotate { display: none !important; }
 #splash { background: linear-gradient(180deg, rgba(42,16,48,0.55) 0%, rgba(42,16,48,0.25) 40%, rgba(42,16,48,0.9) 100%); }
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; font-family: Inter, sans-serif; }
 #ui > * { pointer-events: auto; }
-.maplibregl-ctrl-attrib { font-size: 10px; }
 .me { position: relative; width: 44px; height: 76px; pointer-events: none; }
 .me svg { position: absolute; left: 0; bottom: 0; width: 44px; height: 76px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
 .me .me-car { width: 92px; height: 58px; left: -24px; display: none; }
@@ -432,3 +431,17 @@ body.in-setup #rotate { display: none !important; }
 @media (pointer: coarse) and (orientation: landscape) { .prompt { bottom: 22px; } .joy { width: 116px; height: 116px; } }
 .pinic { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50% 50% 50% 0; background: #ff5c9a; transform: rotate(-45deg); box-shadow: inset 0 0 0 3px #ff5c9a, inset 0 0 0 5px #fff; vertical-align: 1px; flex: none; }
 @media (max-width: 600px) { .tb.read { position: absolute; right: 0; bottom: 76px; } }
+.gpschip em { font-style: normal; opacity: .85; }
+/* ===== Mini-city ===== */
+#map canvas { display: block; touch-action: none; }
+.minimap { position: absolute; left: 14px; bottom: 64px; width: 170px; height: 170px; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 6px 18px rgba(42,16,48,.35); cursor: pointer; background: #5fcbe0; }
+.speedo { position: absolute; right: 18px; bottom: 104px; color: #fff; text-align: right; font-family: Anton, Impact, sans-serif; text-shadow: 2px 2px 0 #2a1030; pointer-events: none; }
+.speedo b { font-size: 46px; font-weight: 400; display: block; line-height: 1; } .speedo span { font-size: 14px; letter-spacing: 2px; }
+.gpschip em { font-style: normal; font-weight: 600; font-size: 11px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpschip i { transition: transform .1s linear; }
+@media (pointer: coarse) {
+  .minimap { left: auto; right: max(10px, env(safe-area-inset-right)); top: 10px; bottom: auto; width: 104px; height: 104px; border-width: 2px; }
+  .gpschip { top: 8px; left: 50%; right: auto; transform: translateX(-50%); max-width: 40vw; padding: 5px 10px 5px 8px; } .gpschip b { font-size: 12px; }
+  .speedo { bottom: auto; top: 122px; right: max(14px, env(safe-area-inset-right)); } .speedo b { font-size: 30px; }
+  .prompt { bottom: 22px; font-size: 13px; max-width: 46vw; }
+}
