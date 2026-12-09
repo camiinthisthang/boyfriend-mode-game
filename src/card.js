@@ -29,20 +29,23 @@ export async function makeCard(g, missions, done = []) {
   ctx.restore();
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#fff'; ctx.letterSpacing = '6px'; fit(ctx, (g.city ? `REAL-LIFE MISSIONS · ${g.city.n}` : 'REAL-LIFE MISSIONS').toUpperCase(), '800 $px Inter, sans-serif', 28, W - 140);
-  ctx.fillText((g.city ? `REAL-LIFE MISSIONS · ${g.city.n}` : 'REAL-LIFE MISSIONS').toUpperCase(), W / 2, 78); ctx.letterSpacing = '0px';
+  const kick = (g.city ? `REAL-LIFE MISSIONS · ${g.city.n}` : 'REAL-LIFE MISSIONS').toUpperCase();
+  ctx.letterSpacing = '5px'; fit(ctx, kick, '800 $px Inter, sans-serif', 26, W - 220);
+  const kw = ctx.measureText(kick).width + 56;
+  ctx.fillStyle = 'rgba(42,16,48,0.82)'; ctx.beginPath(); ctx.roundRect((W - kw) / 2, 34, kw, 50, 25); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(kick, W / 2 + 2.5, 68); ctx.letterSpacing = '0px';
   ctx.lineJoin = 'round';
   const title = (text, y, size, fill) => {
     fit(ctx, text, '400 $px Anton, Impact, sans-serif', size, W - 100);
     ctx.lineWidth = 14; ctx.strokeStyle = '#2a1030'; ctx.strokeText(text, W / 2, y);
     ctx.fillStyle = fill; ctx.fillText(text, W / 2, y);
   };
-  title('GTA BOYFRIEND', 215, 150, '#fff');
-  title(`MISSIONS FOR ${g.him.toUpperCase()}`, 305, 64, '#ffd23f');
+  title('GTA BOYFRIEND', 238, 140, '#fff');
+  title(`MISSIONS FOR ${g.him.toUpperCase()}`, 322, 60, '#ffd23f');
   ctx.fillStyle = '#fff'; ctx.font = 'italic 600 30px Inter, sans-serif';
-  ctx.fillText(`from ${g.her}`, W / 2, 352);
+  ctx.fillText(`from ${g.her}`, W / 2, 368);
 
-  const top = 390, bottom = 1170, px = 60;
+  const top = 400, bottom = 1170, px = 60;
   ctx.fillStyle = 'rgba(255,255,255,0.95)';
   ctx.beginPath(); ctx.roundRect(px, top, W - px * 2, bottom - top, 36); ctx.fill();
   const n = Math.max(1, missions.length);
