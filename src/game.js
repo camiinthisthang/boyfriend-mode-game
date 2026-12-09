@@ -38,7 +38,9 @@ export const PRESETS = {
   nophone: { t: 'Controller Down', a: 'One hour. No GTA. No phone. Just us.', g: 'One hour with her. No controller, no phone.', q: '', label: 'One hour, no controller' },
   massage: { t: 'Spa Day', a: 'My back hurts. You know what to do.', g: 'Give her a 10 minute back massage', q: '', label: 'Back massage' },
 };
-export const PRESET_LIST = Object.entries(PRESETS).map(([id, p]) => [id, p.label]);
+// Kept in PRESETS so older links still read, but no longer offered as ideas.
+const RETIRED = new Set(['sunset', 'date', 'outfit', 'fav', 'nophone', 'massage']);
+export const PRESET_LIST = Object.entries(PRESETS).filter(([id]) => !RETIRED.has(id)).map(([id, p]) => [id, p.label]);
 
 export function customMission(text) {
   return { t: clip(text, 40, 'Special Request'), a: `I need you to do something for me: ${clip(text, 160, 'a surprise')}.`, g: clip(text, 80, 'A surprise') };

@@ -445,3 +445,30 @@ body.in-setup #rotate { display: none !important; }
   .speedo { bottom: auto; top: 122px; right: max(14px, env(safe-area-inset-right)); } .speedo b { font-size: 30px; }
   .prompt { bottom: 22px; font-size: 13px; max-width: 46vw; }
 }
+
+/* ---------- Setup: soft pastel theme (matches the mini-city) ---------- */
+.setup { background: radial-gradient(circle at 15% 8%, #fff0e4 0, transparent 40%), radial-gradient(circle at 88% 92%, #d6eef5 0, transparent 45%), linear-gradient(165deg, #ffe3d6 0%, #ffd9e3 38%, #ece2fa 72%, #d9eff4 100%); }
+.setup-card { background: rgba(255,251,248,0.96); box-shadow: 0 20px 50px rgba(170,110,130,0.18); color: #4a3a4f; }
+.setup-kicker, .setup-play, .medit { color: #e57f9f; }
+.setup h1 { color: #4a3a4f; } .setup h1 span { color: #f08aa8; }
+.setup-sub, .setup label, .setup-label, .mtime, .mbtns button, .chip { color: #85708a; }
+.setup-label .hint, .mempty, .place-msg { color: #b4a0b6; }
+.setup input, .setup textarea, .mbody select, .chip, .mcard, .mbtns button, .place-hits button { border-color: #f1e1e7; color: #4a3a4f; }
+.chip { color: #85708a; }
+.setup input:focus, .setup textarea:focus, .mcard[open] { border-color: #f4a9be; }
+.chip.on { background: #ffe1ea; border-color: #f4a9be; color: #b8506f; }
+.mnum { background: #f4a9be; }
+.medit { border-color: #f7cdd9; }
+.mcard summary { color: #4a3a4f; }
+.mbtns .mdel { color: #d9668a; border-color: #f7cdd9; }
+.setup-row.custom button, .setup-link button, .setup-dl { background: #8f7cae; }
+.setup-go { background: linear-gradient(90deg, #f4a0b9, #b8a4ee); box-shadow: 0 8px 20px rgba(244,160,185,0.35); text-shadow: 0 1px 2px rgba(120,60,90,0.25); }
+.place-pick { border-color: #f4a9be; background: #fff3f6; }
+.place-pick b { color: #4a3a4f; } .place-pick span { color: #85708a; }
+.place-pick button { border-color: #f7cdd9; color: #d9668a; }
+.place-hits button:hover { border-color: #f4a9be; background: #fff7f9; }
+.setup-cardimg { box-shadow: 0 10px 26px rgba(170,110,130,0.2); }
+.endcard { background: radial-gradient(circle at 50% 30%, rgba(244,160,185,0.95), rgba(184,164,238,0.95)); }
+.endcard h1 { text-shadow: 0 5px 0 rgba(90,60,100,0.45); }
+.end-btns button, .end-btns a { color: #c85f82; }
+.setup .pinic { background: #f08aa8; box-shadow: inset 0 0 0 3px #f08aa8, inset 0 0 0 5px #fff; }
