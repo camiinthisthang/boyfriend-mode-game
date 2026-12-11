@@ -1,6 +1,8 @@
 import { PRESET_LIST, PRESETS, b64e, customMission, buildMissions } from './game.js';
 import { searchCity, searchPlace } from './places.js';
 import { makeCard, shareCard } from './card.js';
+import { saveGame } from './neon.js';
+import { mountLive } from './watch.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -33,6 +35,11 @@ export function showSetup() {
         <div class="setup-label">Send him this link</div>
         <div class="setup-link"><input id="s-link" readonly /><button id="s-copy">Copy</button></div>
         <a id="s-play" class="setup-play" href="#">Preview his map →</a>
+        <div class="live-box hidden" id="s-live">
+          <div class="setup-label">Watch him do them, live <span class="hint">updates the second he ticks one off</span></div>
+          <div id="s-livelist"></div>
+          <a id="s-watch" class="setup-play" href="#" target="_blank" rel="noopener">Open my live tracker →</a>
+        </div>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -131,14 +138,19 @@ export function showSetup() {
   $('s-add').onclick = add;
   $('s-custom').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
 
-  let blob = null, cfg = null;
+  let blob = null, cfg = null, stopLive = null;
   $('s-go').onclick = async () => {
     if (!list.length) { $('s-go').textContent = 'ADD AT LEAST ONE MISSION'; return; }
     const m = list.slice(0, MAX).map(({ p, t, a, g, l }) => ({ ...(p ? { p } : {}), t, a, g, ...(l ? { l } : {}) }));
     cfg = { h: $('s-her').value.trim() || 'Your girlfriend', b: $('s-him').value.trim() || 'Babe', m, x: $('s-msg').value.trim() };
     if (city) cfg.c = { n: city.n, la: +city.la.toFixed(5), lo: +city.lo.toFixed(5) };
-    const url = `${location.origin}${location.pathname}?g=${b64e(cfg)}`;
+    const raw = b64e(cfg);
+    let url = `${location.origin}${location.pathname}?g=${raw}`, id = null;
+    $('s-go').textContent = 'SAVING...';
+    try { id = await saveGame(raw); url = `${location.origin}${location.pathname}?m=${id}`; } catch { /* no backend: the link carries everything */ }
     $('s-link').value = url; $('s-play').href = url;
+    stopLive?.(); stopLive = null; $('s-live').classList.toggle('hidden', !id);
+    if (id) { $('s-watch').href = `${location.origin}${location.pathname}?watch=${id}`; stopLive = mountLive($('s-livelist'), id, buildMissions({ missions: m }), cfg.b); }
     $('s-out').classList.remove('hidden');
     $('s-go').textContent = 'UPDATE';
     blob = await makeCard({ her: cfg.h, him: cfg.b, city: cfg.c }, buildMissions({ missions: m }));

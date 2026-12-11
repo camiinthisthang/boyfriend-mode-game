@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { readGame, buildMissions, DEFAULT_CITY } from './game.js';
 import { directionsUrl } from './places.js';
 import { drawIcon } from './icons.js';
+import { tick } from './neon.js';
 import { makeCard, shareCard } from './card.js';
 import { showEnd } from './setup.js';
 
@@ -20,6 +21,7 @@ const addrOf = (i) => missions[i].place?.ad || 'Anywhere · do it IRL';
 
 const storeKey = `gtabf-${GAME.key}`;
 const done = (() => { try { const d = JSON.parse(localStorage.getItem(storeKey) || '[]'); return missions.map((_, i) => !!d[i]); } catch { return missions.map(() => false); } })();
+for (const r of GAME.progress || []) if (r.idx < done.length) done[r.idx] = !!r.done; // Neon is the source of truth when the game lives there
 const save = () => { try { localStorage.setItem(storeKey, JSON.stringify(done)); } catch { /* private mode */ } };
 
 let seed = [...String(GAME.key)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) || 7;
@@ -341,6 +343,7 @@ function openMission(i) {
 const closeMission = () => { $('u-modal').classList.add('hidden'); modal = -1; };
 function setDone(i, v) {
   done[i] = v; save(); renderPanel(); paintStores(); drawMiniBase();
+  if (GAME.id) tick(GAME.id, i, v);
   const n = done.filter(Boolean).length;
   if (v) toast(n === missions.length ? 'ALL MISSIONS PASSED' : `MISSION PASSED · ${n}/${missions.length}`, 2400);
   if (v && i === gps) nextGps(); else paintStores();

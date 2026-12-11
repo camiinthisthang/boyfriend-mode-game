@@ -16,9 +16,15 @@ export function readPlace(l) {
   return { n: clip(l.n, 60, 'Mission spot'), ad: clip(l.ad, 120, ''), la, lo };
 }
 
+// A game comes from Neon (?m=<id>, loaded by entry.js) or, for older links, straight from ?g=<config>.
+let loaded = null;
+export const setGame = (g) => { loaded = g; };
 export function readGame() {
+  if (loaded) return loaded;
   const raw = new URLSearchParams(location.search).get('g');
-  if (!raw) return null;
+  return raw ? parseGame(raw) : null;
+}
+export function parseGame(raw) {
   try {
     const d = b64d(raw);
     return { key: raw.slice(-40), her: clip(d.h, 24, 'Your girlfriend'), him: clip(d.b, 24, 'Babe'), city: readPlace(d.c) || null, missions: (d.m || []).slice(0, 8), msg: clip(d.x, 240, '') };
